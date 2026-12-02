@@ -1,0 +1,28 @@
+# GitHub にあげないファイルの一覧
+# ここに書いたファイルは、フォルダにあっても GitHub には送られません。
+
+# --- APIキー・パスワードなどの秘密情報 ---
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets.*
+credentials*.json
+*secret*
+*password*
+
+# --- 個人情報・お金の記録など(アプリから書き出したデータ) ---
+*.csv
+*.xlsx
+backup*.json
+export*.json
+
+# --- Mac やエディタが勝手に作るファイル ---
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# --- Claude の個人設定 ---
+.claude/settings.local.json
