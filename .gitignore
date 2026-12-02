@@ -24,5 +24,5 @@ export*.json
 .idea/
 *.swp
 
-# --- Claude の個人設定 ---
-.claude/settings.local.json
+# --- Claude の個人設定・画面確認用の設定 ---
+.claude/
