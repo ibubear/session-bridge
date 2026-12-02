@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Session Bridge お試し版</title><meta name="description" content="ライブをつなぐアプリ Session Bridge のお試し版"><meta name="robots" content="noindex">
+<!-- v15:アイコン・LINE/SNS で送ったときの画像(OGP) -->
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1822">
+<meta name="apple-mobile-web-app-title" content="セッブリ">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Session Bridge">
+<meta property="og:title" content="Session Bridge お試し版">
+<meta property="og:description" content="ライブをつなぐアプリ。お店とアーティスト、お客さんを1つに。">
+<meta property="og:url" content="https://ibubear.github.io/session-bridge/">
+<meta property="og:image" content="https://ibubear.github.io/session-bridge/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kalam:wght@400;700&family=Monoton&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -342,6 +357,9 @@ h1{font-size:19px;line-height:1.15}
 h1 em,.obt em{color:var(--gunjo);font-style:normal;text-shadow:0 0 6px rgba(91,127,208,.55)}
 .obt::first-line{color:var(--ink)}
 #gd:has(.guide)+.fbb{display:none}
+/* ---------- v15:ロゴマーク(SB・角丸の四角) ---------- */
+header h1{display:flex;align-items:center;gap:8px}
+.bmk{width:1.6em;height:1.6em;flex:none}
 .upl{margin:0 0 6px;padding-left:20px}.upl li{margin:4px 0}
 .demob{background:#1b2a37;color:#93a6b8;font-size:12px;text-align:center;padding:6px 10px;border-bottom:1px solid #263646}body.obm .demob{display:none}
 
@@ -453,7 +471,7 @@ nav button{white-space:nowrap;font-size:11px;letter-spacing:-.02em}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><h1>Session <em>Bridge</em></h1><div id="who2"></div></div>
+  <div class="brand"><h1><svg class="bmk" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="bmkg" x1="0" x2="1"><stop offset="0" stop-color="#5b7fd0"/><stop offset="1" stop-color="#5faaee"/></linearGradient><filter id="bmkf" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="8" y="8" width="84" height="84" rx="26" fill="none" stroke="url(#bmkg)" stroke-width="5.5" filter="url(#bmkf)"/><text x="50" y="64.5" text-anchor="middle" font-family="Monoton" font-size="39" fill="#f4fcff">SB</text></svg>Session <em>Bridge</em></h1><div id="who2"></div></div>
   <div class="roles" aria-hidden="true"><button id="r-artist" tabindex="-1"></button><button id="r-venue" tabindex="-1"></button><button id="r-customer" tabindex="-1"></button><button id="r-client" tabindex="-1"></button></div>
   <div class="who" id="who"></div>
 </div></header>
