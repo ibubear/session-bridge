@@ -467,6 +467,15 @@ nav button{white-space:nowrap;font-size:11px;letter-spacing:-.02em}
 .ticket .tr h3{overflow-wrap:anywhere}
 .ticket .qr{display:flex;justify-content:flex-start}
 .ticket .code{letter-spacing:.08em;font-weight:700;margin:2px 0 4px}
+.lphero .obs2{margin:10px 0 0;font-size:13px;line-height:1.6;opacity:.9;max-width:26em}
+.p-pro{background:#7c3aed22;color:#a78bfa;border:1px solid #7c3aed66}
+.vpl{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+.vpc{position:relative;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px}
+.vpc.rec{border:2px solid #7c3aed}.vpc.cur{box-shadow:0 0 0 2px var(--sel) inset}
+.vpc>b{font-size:17px}.vpp{font-size:24px;font-weight:800;margin:2px 0 6px}.vpp small{font-size:13px;font-weight:500;color:var(--mute)}
+.vpc ul{margin:0 0 10px;padding-left:18px;font-size:14px;color:var(--mute)}.vpb{position:absolute;top:-10px;right:12px;background:#7c3aed;color:#fff;font-style:normal;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px}
+@media(min-width:640px){.vpl{grid-template-columns:repeat(3,1fr)}}
+.pron{margin:4px 0 12px}.pron .pill{margin-right:4px}
 </style>
 </head>
 <body>
@@ -579,7 +588,7 @@ const LIM={songs:10,sets:3,ai:5};
 const TRV={self:'出演者の負担',incl:'ギャラに込み',cap:'上限まで支給',full:'全額支給(実費)'};
 const trvText=g=>{const t=g.travel||{k:'self'};return t.k==='cap'?'上限'+yen(t.cap)+'まで支給':TRV[t.k]};
 const trvPaid=g=>g.travel&&(g.travel.k==='cap'||g.travel.k==='full');
-const SYSFEE=150,CASTFEE=0.15,TKFEE=0.036;
+const SYSFEE=200,/* v16:システム利用料 150→200円 */CASTFEE=0.15,TKFEE=0.036;
 const vipOk=(g,cid)=>{const ids=[g.venueId,...S.threads.filter(t=>t.gigId===g.id&&t.status==='confirmed'&&t.kind!=='group').flatMap(t=>t.members)];return ids.some(x=>(S.vips[x]||[]).includes(cid))};
 const soldOf=g=>S.orders.filter(o=>o.gigId===g.id).reduce((a,o)=>a+o.qty,0);
 const WD='日月火水木金土';
@@ -714,6 +723,7 @@ function recBox(){const r=recGigs(ME.artist).slice(0,3),rp=recPosts(ME.artist);i
 async function ask(prompt,tier){
  if(!AI){toast('この画面ではAIが使えません');return null}
  const uk=myId()+':'+MK;if(role==='artist'&&!isPlus()&&(S.aiUse[uk]||0)>=LIM.ai){needPlus('AIアシスタントは無料プランだと月'+LIM.ai+'回までです。Plusなら無制限で使えます。');return null}
+ if(role==='venue'&&vplan(ME.venue)==='free'&&(S.aiUse[uk]||0)>=LIM.ai){needVplan('AIアシスタントはフリープランだと月'+LIM.ai+'回までです。ライト・プロなら無制限で使えます。');return null}
  busy=true;render();
  try{const r=await AI(prompt,{modelTier:tier||'default'});S.aiUse[uk]=(S.aiUse[uk]||0)+1;save();return r.text}
  catch(e){toast(e&&e.code==='not_granted'?'AIの利用が許可されていません':e&&e.code==='rate_limited'?'少し時間をおいてもう一度試してください':'AIがうまく動きませんでした');return null}
@@ -732,7 +742,7 @@ function gigCard(g,forVenue){
   :th&&th.kind==='offer'?`<button class="btn blue" data-act="thread" data-v="${th.id}">${th.status==='pending'?'招待が届いています ― 返事する':'やりとりを見る'}</button>`:`<button class="btn" data-act="apply" data-v="${g.id}" ${applied||left<1?'disabled':''}>${applied?'応募済み':left<1?'締め切り':'この募集に応募する'}</button>`;
  const vis=g.vis==='closed'?`<span class="pill p-cl">${forVenue?'クローズド募集・招待 '+(g.invited||[]).length+'組':'クローズド募集・あなたに招待'}</span>`:(forVenue?'<span class="pill p-ng">公開募集</span>':'');
  return `<article class="gig"><div class="date"><b>${d}</b><span>${w}</span><br><span>${esc(g.time)}</span></div><div>
- ${vis}<h3>${esc(g.title)}</h3><div class="sub">${esc(v.name)}・${esc(v.area)} ${esc(v.place)}</div>${gens(g.genres,v.type)}
+ ${vis}${!forVenue&&vplan(g.venueId)==='pro'?'<span class="pill p-pro">PRO のお店</span>':''}<h3>${esc(g.title)}</h3><div class="sub">${esc(v.name)}・${esc(v.area)} ${esc(v.place)}</div>${gens(g.genres,v.type)}
  <div class="terms"><div><span>ノルマ</span>${esc(g.norma)}</div><div><span>ギャラ・バック</span>${esc(g.pay)}</div><div><span>機材</span>${esc(g.backline)}</div><div><span>枠</span>残り ${left} / ${g.slots}組</div><div><span>交通費</span>${trvPaid(g)?'<b class="okc">'+esc(trvText(g))+'</b>':esc(trvText(g))}</div>${g.tk?`<div><span>チケット</span>前売${yen(g.tk.adv)}・お得意様${yen(g.tk.vip)}</div>`:''}</div>
  ${g.note?`<p class="note">${esc(g.note)}</p>`:''}${forVenue?tkBox(g):''}${foot}</div></article>`;
 }
@@ -762,7 +772,7 @@ function viewThread(){
  <form class="send" id="sendf"><input id="msgin" placeholder="メッセージを書く" autocomplete="off"><button class="btn blue sm">送信</button></form></div>`;
 }
 const TOOLS={artist:[['plus','Bridge Plus','月980円・限定デザインやAI無制限など'],['shop','チケット・物販','グッズ販売・レジモード・取り扱いチケット'],['vip','お得意様リスト','常連さんにお得意様価格を出す'],['songs','曲ライブラリ','オリジナル曲・コード進行を登録して移調・共有'],['setlist','セットリスト','曲順と時間を組んで、会場や共演者に共有'],['cal','空き日カレンダー','出られる日を登録して、合う募集を見つける'],['flyer','フライヤー作成','ライブ告知の画像を作ってインスタにも'],['insta','Session Bridge公式インスタ','公式アカウントでの紹介をリクエスト'],['pay','支払い','ギャラ・交通費・ノルマの精算'],['tips','チップ','お客さんからの投げ銭'],['line','LINE連携','応募・メッセージ・支払いをLINEで受け取る'],['ai','AIアシスタント','プロフィール文・売り込み文・告知文'],['profile','プロフィール','自分の情報とデモの設定']],
- venue:[['flyer','フライヤー作成','イベント告知の画像を作ってインスタにも'],['insta','Session Bridge公式インスタ','公式アカウントでの紹介をリクエスト'],['pay','支払い','ギャラ・チャージバック・ノルマの精算'],['vip','お得意様リスト','常連さんにお得意様価格を出す'],['gcal','Googleカレンダー','募集・ライブの予定をGoogleカレンダーに入れる'],['line','LINE連携','応募・メッセージ・支払いをLINEで受け取る'],['ai','AIアシスタント','募集文・告知文・お断り文'],['profile','会場情報','会場の情報とデモの設定']]};
+ venue:[['plan','料金プラン','フリー・ライト・プロ・売上レポート'],['flyer','フライヤー作成','イベント告知の画像を作ってインスタにも'],['insta','Session Bridge公式インスタ','公式アカウントでの紹介をリクエスト'],['pay','支払い','ギャラ・チャージバック・ノルマの精算'],['vip','お得意様リスト','常連さんにお得意様価格を出す'],['gcal','Googleカレンダー','募集・ライブの予定をGoogleカレンダーに入れる'],['line','LINE連携','応募・メッセージ・支払いをLINEで受け取る'],['ai','AIアシスタント','募集文・告知文・お断り文'],['profile','会場情報','会場の情報とデモの設定']]};
 function viewTools(){
  if(!tool)return `<h2>ツール</h2>${TOOLS[role].map(([k,l,d])=>`<button class="tool" data-act="tool" data-v="${k}"><b>${l}</b><span>${d}</span><i>›</i></button>`).join('')}`;
  const back=`<button class="btn ghost" data-act="tool" data-v="">← ツール</button>`;
@@ -776,6 +786,7 @@ function viewTools(){
  if(tool==='ai')return back+viewAI();
  if(tool==='tips')return back+viewTips();
  if(tool==='plus')return back+viewPlus();
+ if(tool==='plan')return back+viewVplan();
  if(tool==='shop')return back+viewShop();
  if(tool==='vip')return back+viewVip();
  if(tool==='line')return back+viewLine();
@@ -999,7 +1010,7 @@ function recContext(){const a=A(ME.artist),ms=mates(ME.artist).slice(0,4),r=recG
  return `よく一緒にやる仲間:${ms.map(m=>m.name+'(共演'+m.n+'回)').join('、')||'なし'}\n前に出た会場:${(a.pastVenues||[]).map(x=>V(x).name).join('、')||'なし'}\n候補のライブ(アプリの採点つき):\n${r.map(x=>{const v=V(x.g.venueId);return '- '+gl(x.g)+'/'+v.name+'('+v.type+'、'+v.area+v.place+')/ノルマ'+x.g.norma+'/'+x.g.pay+'/メモ:'+x.g.note+'/点数'+x.sc+'/理由:'+x.why.join('・')}).join('\n')}\n仲間の募集投稿:\n${recPosts(ME.artist).map(x=>'- '+x.m.name+':'+x.p.type+'「'+x.p.title+'」'+x.p.body).join('\n')||'なし'}`}
 function viewAI(){
  const recs=role==='artist'?`<div class="chips"><button data-act="airec" ${busy||!AI?'disabled':''}>自分に合うライブを提案して</button><button data-act="aimate" ${busy||!AI?'disabled':''}>仲間と一緒に出られる企画を考えて</button></div>`:'';
- return `${role==='artist'?recBox():''}<h2>AIアシスタント</h2>${recs}<p class="note">${esc(E(myId()).name)} の情報をもとに文章を作ります。${AI?'':'(この画面ではAIが使えません)'}${role==='artist'&&!isPlus()?` 今月の残り ${Math.max(0,LIM.ai-(S.aiUse[myId()+':'+MK]||0))}回(無料プラン)`:''}</p>
+ return `${role==='artist'?recBox():''}<h2>AIアシスタント</h2>${recs}<p class="note">${esc(E(myId()).name)} の情報をもとに文章を作ります。${AI?'':'(この画面ではAIが使えません)'}${role==='artist'&&!isPlus()||role==='venue'&&vplan(ME.venue)==='free'?` 今月の残り ${Math.max(0,LIM.ai-(S.aiUse[myId()+':'+MK]||0))}回(無料プラン)`:''}</p>
  <div class="chips">${PRESETS[role].map(([l,p])=>`<button data-act="aipre" data-v="${esc(p)}" ${busy||!AI?'disabled':''}>${l}</button>`).join('')}</div>
  <label for="aip">自由にお願いする</label><textarea id="aip" placeholder="例:12/19のライブ、まだ席があることを伝える投稿を書いて"></textarea>
  <div class="row" style="margin-top:10px">${aiBtn('aifree','作ってもらう')}</div>
@@ -1038,6 +1049,20 @@ function reportBox(){const me=ME.artist,y=S.pays.filter(p=>p.to===me&&p.status==
  const gigs=S.threads.filter(t=>t.status==='confirmed'&&t.kind!=='group'&&t.members.includes(me)).length;
  return `<div class="kpis"><div><span>出演決定</span><b>${gigs}本</b></div><div><span>ギャラ・交通費</span><b>${yen(gy)}</b></div><div><span>チップ</span><b>${yen(gt)}</b></div><div><span>物販</span><b>${yen(gs)}</b></div></div><p class="sub">合計 ${yen(gy+gt+gs)} ・ Session Bridge手数料 ${yen(fee)} ・ 手取り ${yen(gy+gt+gs-fee)}</p><p class="note">本番では、この内容をCSVで書き出して確定申告に使える想定です。</p>`}
 function needPlus(why){sheet(`<h2>Bridge Plusの機能です</h2><p>${esc(why)}</p><p class="note">月980円(年9,800円)。ライブが決まるまでの機能はずっと無料のままです。</p><form id="sf"></form>`,()=>{S.plus[myId()]=true;save();close();toast('Plusになりました(デモ)');render()},'Plusを試す(デモ)')}
+
+/* ---------- v17:お店の料金プラン(Issue #12) ---------- */
+const VPLANS=[['free','フリー',0,['募集・応募・先払い・精算・チケット販売など、基本の機能すべて','AIアシスタント 月'+LIM.ai+'回まで']],['lite','ライト',2500,['フリーのすべて','AIアシスタント 無制限']],['pro','プロ',3500,['ライトのすべて','募集が上に出る(PROのお店マーク)','売上レポート']]];
+const vplan=id=>(S.vplan&&S.vplan[id])||'free';
+function viewVplan(){const cur=vplan(ME.venue);
+ return `<h2>料金プラン</h2><p class="note">手数料はどのプランでも同じです:<b>ギャラの10%(最低500円)</b>。チケットのシステム利用料(${SYSFEE}円/枚)はお客さんの負担です。有料プランは、便利な機能が増えます。</p>
+ <div class="vpl">${VPLANS.map(([k,n,pr,f])=>`<div class="vpc ${k==='pro'?'rec':''} ${cur===k?'cur':''}">${k==='pro'?'<i class="vpb">おすすめ</i>':''}<b>${n}</b><div class="vpp">${pr?yen(pr)+'<small>/月</small>':'¥0'}</div><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul>${cur===k?'<span class="pill p-ok">利用中</span>':`<button class="btn ${k==='pro'?'':'ghost'} sm" data-act="vplan" data-v="${k}">${pr?'これにする(デモ)':'フリーに戻す'}</button>`}</div>`).join('')}</div>
+ <h4>売上レポート ${cur==='pro'?'':'<span class="pill p-pro">プロ</span>'}</h4>${cur==='pro'?vReport():'<div class="card"><p class="note" style="margin:0">ライブごとのチケット売上・来てくれた人数・リピーターをまとめて見られます。プロプランで使えます。</p></div>'}`}
+function vReport(){const gs=S.gigs.filter(g=>g.venueId===ME.venue).sort((a,b)=>a.date.localeCompare(b.date)),ids=gs.map(g=>g.id),os=S.orders.filter(o=>ids.includes(o.gigId));
+ const qty=os.reduce((a,o)=>a+o.qty,0),face=os.reduce((a,o)=>a+o.price*o.qty,0),cnt={};os.forEach(o=>{cnt[o.buyer]=(cnt[o.buyer]||new Set()).add(o.gigId)});const rep=Object.values(cnt).filter(x=>x.size>1).length,ppl=Object.keys(cnt).length;
+ return `<div class="kpis"><div><span>ライブ</span><b>${gs.length}本</b></div><div><span>チケット</span><b>${qty}枚</b></div><div><span>チケット売上</span><b>${yen(face)}</b></div><div><span>リピーター</span><b>${rep} / ${ppl}人</b></div></div>
+ <div class="list">${gs.map(g=>{const q=soldOf(g),f=S.orders.filter(o=>o.gigId===g.id).reduce((a,o)=>a+o.price*o.qty,0);return `<div class="th"><span class="t"><b>${esc(gl(g))}</b><span>${g.tk?q+' / '+g.tk.cap+'枚':'チケット販売なし'}</span></span><b style="white-space:nowrap">${yen(f)}</b></div>`}).join('')||'<p class="note">まだライブがありません</p>'}</div>
+ <p class="note">チケット売上は、決済手数料3.6%を引く前の金額です。</p>`}
+function needVplan(why){sheet(`<h2>ライト・プロの機能です</h2><p>${esc(why)}</p><p class="note">ライト 月2,500円/プロ 月3,500円。手数料はどのプランでも同じです。</p><form id="sf"></form>`,()=>{S.vplan[ME.venue]='lite';save();close();toast('ライトプランにしました(デモ)');render()},'ライトを試す(デモ)')}
 
 /* ---------- チケット ---------- */
 function tkBox(g){const sold=soldOf(g),os=S.orders.filter(o=>o.gigId===g.id),face=os.reduce((a,o)=>a+o.price*o.qty,0),by={};os.forEach(o=>{const k=o.via?A(o.via).name:'指定なし';by[k]=(by[k]||0)+o.qty});
@@ -1104,8 +1129,8 @@ function render0(){
  else if(tab==='msgs'&&openT)h=viewThread();
  else if(tab==='tools')h=viewTools();
  else if(tab==='gigs'&&role==='artist'){
-  const list=S.gigs.filter(g=>{const v=V(g.venueId);return canSee(g)&&(!fTrv||trvPaid(g))&&pass(v.area,g.genres,v.type,g.title+v.name+v.area+v.place)}).sort((a,b)=>a.date.localeCompare(b.date));
-  h=`<h2>出演募集</h2>${recBox()}<p class="note">ライブハウスだけでなく、カフェ・ギャラリー・マルシェなどの募集も。</p>${filters({list:S.gigs,types:1})}<div class="chips"><button data-act="ftrv" aria-pressed="${fTrv}">交通費が出る募集だけ</button></div>${list.map(g=>gigCard(g)).join('')||'<p class="empty">条件に合う募集はまだありません</p>'}`;
+  const list=S.gigs.filter(g=>{const v=V(g.venueId);return canSee(g)&&(!fTrv||trvPaid(g))&&pass(v.area,g.genres,v.type,g.title+v.name+v.area+v.place)}).sort((a,b)=>(vplan(b.venueId)==='pro')-(vplan(a.venueId)==='pro')||a.date.localeCompare(b.date));
+  h=`<h2>出演募集</h2>${recBox()}<p class="note">ライブハウスだけでなく、カフェ・ギャラリー・マルシェなどの募集も。</p>${filters({list:S.gigs,types:1})}<div class="chips"><button data-act="ftrv" aria-pressed="${fTrv}">交通費が出る募集だけ</button></div>${list.some(g=>vplan(g.venueId)==='pro')?'<p class="note pron"><span class="pill p-pro">PRO のお店</span> Session Bridge の有料プラン(プロ)を使っているお店です。募集が上のほうに表示されます。条件やおすすめの順番は変わりません。</p>':''}${list.map(g=>gigCard(g)).join('')||'<p class="empty">条件に合う募集はまだありません</p>'}`;
  }else if(tab==='gigs'){
   const list=S.gigs.filter(g=>g.venueId===ME.venue).sort((a,b)=>a.date.localeCompare(b.date));
   h=`<h2>募集管理</h2><button class="btn" data-act="newgig" style="width:100%;margin-bottom:14px">+ 新しい出演募集を出す</button>${list.map(g=>gigCard(g,true)).join('')||'<p class="empty">まだ募集がありません</p>'}`;
@@ -1258,6 +1283,7 @@ document.addEventListener('click',async e=>{
  else if(a==='fx'){if(v!=='none'&&!isPlus()){needPlus('写真の仕上げ(明るく・モノクロ・2色)はBridge Plusの機能です。');return}FL.fx=v}
  else if(a==='ik'){FL.ik=v}
  else if(a==='areatog'){S.areaAccounts=!S.areaAccounts;save()}
+ else if(a==='vplan'){S.vplan[ME.venue]=v;save();toast({free:'フリープランにしました',lite:'ライトプランにしました(デモ)',pro:'プロプランにしました(デモ)'}[v])}
  else if(a==='plustoggle'){S.plus[myId()]=!isPlus();save();toast(isPlus()?'Plusになりました(デモ)':'無料プランに戻しました')}
  else if(a==='viptog'){const L=S.vips[me]=S.vips[me]||[];const i=L.indexOf(v);if(i<0)L.push(v);else L.splice(i,1);save()}
  else if(a==='openc'){openC=v}
@@ -1461,7 +1487,7 @@ function moneyRows(me){const rows=[];
  S.sales.filter(z=>(S.goods.find(q=>q.id===z.goodsId)||{}).owner===me).forEach(z=>{const d=new Date(z.at).toISOString().slice(0,10);rows.push({mo:d.slice(0,7),date:d,label:'物販',k:'goods',amt:Math.round(z.amount*(1-FEE)),st:'paid'})});
  return rows.filter(r=>r.amt>0)}
 function viewMoney(){
- if(role==='venue'){const ds=Object.values(S.deals).filter(x=>G(x.gid).venueId===ME.venue);return `<p class="note">ブッキングが決まったら、ギャラを先にアプリへ預けます。ライブが終わったら、アプリからアーティストへ支払われます。</p>${ds.map(x=>{const g=G(x.gid),a=A(x.aid);return `<div class="card"><b>${esc(gl(g))}</b><div class="sub">${esc(a.name)} ・ ${yen(x.fee+x.tk+x.trv)}</div><div class="row" style="margin-top:6px"><span class="pill ${x.status==='unpaid'?'p-due':x.status==='cancel'?'p-ng':'p-ok'}">${x.status==='unpaid'?'先払いがまだ':x.status==='cancel'?'キャンセル済み':'先払い済み'}</span>${x.status==='unpaid'?`<button class="btn sm" data-act="prepay" data-v="${x.gid}:${x.aid}">先払いする</button>`:''}</div></div>`}).join('')||'<p class="empty">まだありません</p>'}`}
+ if(role==='venue'){const ds=Object.values(S.deals).filter(x=>G(x.gid).venueId===ME.venue);return `<p class="note">ブッキングが決まったら、ギャラを先にアプリへ預けます。ライブが終わったら、アプリからアーティストへ支払われます。手数料はギャラの10%(最低500円)です。出演者探し・先払い・精算の代行料です。</p>${ds.map(x=>{const g=G(x.gid),a=A(x.aid);return `<div class="card"><b>${esc(gl(g))}</b><div class="sub">${esc(a.name)} ・ ${yen(x.fee+x.tk+x.trv)}</div><div class="row" style="margin-top:6px"><span class="pill ${x.status==='unpaid'?'p-due':x.status==='cancel'?'p-ng':'p-ok'}">${x.status==='unpaid'?'先払いがまだ':x.status==='cancel'?'キャンセル済み':'先払い済み'}</span>${x.status==='unpaid'?`<button class="btn sm" data-act="prepay" data-v="${x.gid}:${x.aid}">先払いする</button>`:''}</div></div>`}).join('')||'<p class="empty">まだありません</p>'}`}
  const me=myId(),rows=moneyRows(me),cur=TODAY.slice(0,7),mr=rows.filter(r=>r.mo===cur);
  const sum=f=>mr.filter(f).reduce((a,r)=>a+r.amt,0),est=sum(()=>true),paid=sum(r=>r.st==='paid'),unp=rows.filter(r=>r.st==='due').reduce((a,r)=>a+r.amt,0),fut=sum(r=>r.st==='held');
  const by=k=>mr.filter(r=>r.k===k).reduce((a,r)=>a+r.amt,0),due=rows.filter(r=>r.st==='due');
@@ -1504,10 +1530,10 @@ function subs(g,aid){const a=A(aid),ms=mates(aid);return S.artists.filter(x=>x.i
 /* ---------- オンボーディング ---------- */
 function viewOnboard(){const r=OB.role;
  if(OB.step===0){const ph=(m,id,w)=>typeof UPH==='function'&&m[id]?UPH(m[id],w):'';const card=(img,t,lead,pts)=>`<div class="lpc">${img?`<img src="${img}" alt="" loading="lazy">`:'<span></span>'}<div><b>${t}</b><p class="lead">${lead}</p><ul>${pts.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
-  return `<div class="ob lp"><div class="lphero" style="${ph(PHV,'v1',900)?`background-image:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.8)),url('${ph(PHV,'v1',900)}')`:''}"><h1 class="obt">Session<br><em>Bridge</em></h1><p class="obs">ライブをつなぐアプリ。<br>お店とアーティスト、<br>お客さんを1つに。</p></div>
+  return `<div class="ob lp"><div class="lphero" style="${ph(PHV,'v1',900)?`background-image:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.8)),url('${ph(PHV,'v1',900)}')`:''}"><h1 class="obt">Session<br><em>Bridge</em></h1><p class="obs">空いてる日に、<br>ライブできる場所が<br>見つかる。</p><p class="obs2">これから活動を広げたいアーティストと、出演者を探しているお店をつなぐアプリ。</p></div>
   <h2 class="lph">それぞれ、こんなことができます</h2>
-  ${card(ph(PHV,'v3',300),'お店・会場','出演者を募集して、ライブを管理',['出演募集を出すと、合うアーティストから応募が届く','チケット販売から精算まで、アプリでまとまる'])}
   ${card(ph(PHA,'a5',300),'アーティスト','出られるライブと仲間が見つかる',['空いてる日に合う募集をおすすめ','ベースやドラムなど、足りないパートの仲間を探せる','オリジナル曲のコード譜を共演者と共有。キーもワンタップで移調','お客さんからのチップや、グッズの売上も受け取れる','アプリ外の仕事も一緒に、予定と入金を管理','ギャラの先払い・フライヤー作り・セトリも'])}
+  ${card(ph(PHV,'v3',300),'お店・会場','お店の空いてる日が、ライブの日になる',['出演募集を出すと、出たいアーティストから応募が届く','ギャラの先払い・チケット販売・精算まで、アプリでまとまる','登録・募集は無料。かかるのはギャラの10%(最低500円)とチケットの決済手数料だけ'])}
   ${card(ph(PHV,'v8',300),'お客さん','近くのライブを探して、行く',['前売りチケットをスマホで買える','気に入ったアーティストにチップ(投げ銭)'])}
   ${card(ph(PHV,'v14',300),'企業(キャスティング)','イベントに演者を呼ぶ',['条件を入れるだけで、合う演者を提案','出演料+手数料15%で、かんたんに依頼'])}
   <button class="btn big" data-act="ob" data-v="1" style="margin-top:20px">はじめる</button><p class="note" style="margin-top:14px">お試し版です。お店やアーティストは架空のサンプルです。</p><button class="btn ghost" data-act="upc" style="width:100%;margin-top:8px">これから追加予定の機能を見る</button></div>`}
@@ -1555,7 +1581,7 @@ const trialDone=k=>!!S.trial[role+':'+k];
 const markT=k=>{if(!S.trial[role+':'+k]){S.trial[role+':'+k]=true;save();const L=TRIAL[role]||[];if(L.length&&L.every(([q])=>trialDone(q)))setTimeout(()=>toast('試してほしいこと、全部できました!ありがとう🎉'),300)}};
 function trialCard(){const L=TRIAL[role]||[],n=L.filter(([k])=>trialDone(k)).length;return `<div class="card trial"><div class="row" style="justify-content:space-between"><b>試してほしいこと</b><span class="pill ${n===L.length?'p-ok':'p-wait'}">${n}/${L.length}</span></div><ul class="tl2">${L.map(([k,l])=>`<li class="${trialDone(k)?'ok':''}">${trialDone(k)?'✓':'○'} ${l}</li>`).join('')}</ul></div>`}
 const MYTOOLS={artist:[['profile','プロフィール','写真・動画・ギャラの目安・空き状況'],['plus','Bridge Plus','月980円・お金の管理やAI無制限など'],['songs','曲ライブラリ','コード進行を登録して移調・共有'],['setlist','セットリスト','曲順と時間を組んで共有'],['cal','空き日カレンダー','出られる日を登録'],['flyer','フライヤー作成','ライブ告知の画像を作ってインスタにも'],['insta','公式インスタ','公式アカウントでの紹介をリクエスト'],['shop','チケット・物販','グッズ販売・レジモード'],['vip','お得意様リスト','常連さんにお得意様価格'],['tips','投げ銭','お客さんからの応援'],['pay','支払い','ギャラ・交通費の精算'],['gcal','Googleカレンダー','ライブの予定を入れる'],['line','LINE連携','通知をLINEで受け取る'],['ai','AIアシスタント','プロフィール文・告知文']],
- venue:[['profile','お店の情報','店名・キャパ・機材'],['flyer','フライヤー作成','イベント告知の画像'],['insta','公式インスタ','公式アカウントでの紹介'],['pay','支払い','ギャラ・チャージバックの精算'],['vip','お得意様リスト','常連さんにお得意様価格'],['gcal','Googleカレンダー','予定を入れる'],['line','LINE連携','通知をLINEで受け取る'],['ai','AIアシスタント','募集文・告知文']]};
+ venue:[['profile','お店の情報','店名・キャパ・機材'],['plan','料金プラン','フリー・ライト・プロ'],['flyer','フライヤー作成','イベント告知の画像'],['insta','公式インスタ','公式アカウントでの紹介'],['pay','支払い','ギャラ・チャージバックの精算'],['vip','お得意様リスト','常連さんにお得意様価格'],['gcal','Googleカレンダー','予定を入れる'],['line','LINE連携','通知をLINEで受け取る'],['ai','AIアシスタント','募集文・告知文']]};
 function viewMy(){const x=ent(),p=compl(x),got=S.tags.filter(t=>t.to===myId()),cnt={};got.forEach(t=>t.tags.forEach(k=>cnt[k]=(cnt[k]||0)+1));
  return `<h2>マイページ</h2><div class="card"><div class="row">${av(x.name,x.color)}<div style="flex:1"><h3>${esc(x.name)}</h3><div class="sub">${esc(ROLEN[role])} ・ ${esc(x.area||'')}</div></div><button class="btn ghost sm" data-act="tool" data-v="profile">編集</button></div>${bar(p)}</div>
  ${trialCard()}
@@ -1675,7 +1701,7 @@ document.addEventListener('click',async e=>{
  else if(a==='gofly'){done(()=>{tab='tools';tool='flyer';FL.head='';fillFlyer(v)})}
  else if(a==='pgchat'){done(()=>{let t=S.threads.find(x=>x.kind==='group'&&x.gigId===v&&x.members.includes(me));if(!t){const g=G(v),ms=[g.venueId,...S.threads.filter(x=>x.gigId===v&&x.status==='confirmed'&&x.kind!=='group').flatMap(x=>x.members)];t={id:nid('t'),kind:'group',name:g.title+' 出演者',gigId:v,postId:null,members:[...new Set(ms)],status:'open',read:{[me]:1},msgs:[{by:'sys',at:Date.now(),text:'当日の連絡用グループができました'}]};S.threads.unshift(t)}tab='msgs';openT=t.id;openPg=null})}
  else if(a==='pginfo'){e.stopImmediatePropagation();const p=pg(v),g=G(v);sheet(`<h2>当日の情報</h2><form id="sf"><div class="two"><div><label for="i1">入り</label><input id="i1" name="inT" value="${esc(p.inT||'')}" placeholder="18:00"></div><div><label for="i2">リハ</label><input id="i2" name="reh" value="${esc(p.reh||'')}" placeholder="18:15"></div></div><label for="i3">本番</label><input id="i3" name="start" value="${esc(p.start||g.time)}"><label for="i4">お店にある機材</label><input id="i4" name="house" value="${esc(p.house||g.backline)}"><label for="i5">持ち込むもの</label><input id="i5" name="bring" value="${esc(p.bring||'')}"><label for="i6">駐車場</label><input id="i6" name="parking" value="${esc(p.parking||'')}"></form>`,fd=>{['inT','reh','start','house','bring','parking'].forEach(k=>p[k]=fd.get(k));save();close();toast('保存しました');render()},'保存')}
- else if(a==='prepay'){e.stopImmediatePropagation();const x=S.deals[v],g=G(x.gid);sheet(`<h2>ギャラを先払い</h2><p class="note">${esc(gl(g))} ・ ${esc(A(x.aid).name)}</p><div class="amt" style="font-size:36px">${yen(x.fee+x.tk+x.trv)}</div><p class="note">アプリが預かって、ライブが終わった3日後にアーティストへ支払います。キャンセルの場合はルールにそって返金・補償します。</p><form id="sf"><label for="pp">支払い方法</label><select id="pp" name="m"><option>クレジットカード</option><option>銀行振込</option></select></form>`,()=>{x.status='held';markT('prepay');save();close();toast('先払いしました(デモ)');render()},'先払いする')}
+ else if(a==='prepay'){e.stopImmediatePropagation();const x=S.deals[v],g=G(x.gid);const vf=vFee(x.fee);sheet(`<h2>ギャラを先払い</h2><p class="note">${esc(gl(g))} ・ ${esc(A(x.aid).name)}</p><div class="amt" style="font-size:36px">${yen(x.fee+x.tk+x.trv+vf)}</div><div class="brk" style="margin:6px 0 10px"><span>アーティストへ</span><b>${yen(x.fee+x.tk+x.trv)}</b><span>手数料(ギャラの10%・最低500円)</span><b>${yen(vf)}</b></div><p class="note">アプリが預かって、ライブが終わった3日後にアーティストへ支払います。キャンセルの場合はルールにそって返金・補償します。</p><form id="sf"><label for="pp">支払い方法</label><select id="pp" name="m"><option>クレジットカード</option><option>銀行振込</option></select></form>`,()=>{x.status='held';markT('prepay');save();close();toast('先払いしました(デモ)');render()},'先払いする')}
  else if(a==='vcancel'){e.stopImmediatePropagation();const [gid,aid]=v.split(':'),x=S.deals[v],g=G(gid),r=cancelRate(g.date),pay=Math.round(x.fee*r);sheet(`<h2>出演をキャンセル</h2><p class="note">${esc(gl(g))} ・ ${esc(A(aid).name)}(あと${daysTo(g.date)}日)</p><div class="card"><p>ルールにより、アーティストへの補償は <b>${r?Math.round(r*100)+'% = '+yen(pay):'なし(10日前まで無料)'}</b> です。</p><p class="sub">先払いのお金から自動で支払われ、残りは返金されます。</p></div><form id="sf"><label for="cr">理由(相手に届きます)</label><input id="cr" name="r" required></form>`,fd=>{x.status='cancel';x.by='venue';x.cancelPay=pay;const t=S.threads.find(t=>t.gigId===gid&&t.members.includes(aid)&&t.kind!=='group');if(t)t.msgs.push({by:'sys',at:Date.now(),text:'お店都合でキャンセルになりました('+fd.get('r')+')。補償 '+yen(pay)});const g2=G(gid);g2.filled=Math.max(0,g2.filled-1);save();close();toast('キャンセルしました');render()},'キャンセルする')}
  else if(a==='acancel'){e.stopImmediatePropagation();const g=G(v),sb=subs(g,me);sheet(`<h2>出られなくなった</h2><p class="note">${esc(gl(g))}。お金のペナルティはありません。代わりに出られそうな人をAIが選びました。</p>${sb.map(({x,m})=>`<div class="card"><div class="row">${av(x.name,x.color)}<div style="flex:1"><b>${esc(x.name)}</b><div class="sub">${esc(x.part||'')} ・ ${avOf(x.id,g.date)==='ok'?'この日空き':'要相談'}${m?' ・ 共演'+m.n+'回':''}</div></div><button type="button" class="btn ghost sm" data-act="dm" data-v="${x.id}">声をかける</button></div></div>`).join('')||'<p class="note">候補が見つかりませんでした。</p>'}<form id="sf"><label for="ar">お店への連絡</label><textarea id="ar" name="r" required>申し訳ありません、体調不良のため出演できなくなりました。代わりの方を探しています。</textarea></form>`,fd=>{const x=S.deals[v+':'+me];if(x){x.status='cancel';x.by='artist';x.cancelPay=0}const t=S.threads.find(t=>t.gigId===v&&t.members.includes(me)&&t.kind!=='group');if(t)t.msgs.push({by:me,at:Date.now(),text:fd.get('r')});const g2=G(v);g2.filled=Math.max(0,g2.filled-1);save();close();toast('お店に連絡しました');render()},'キャンセルを伝える')}
  else if(a==='tagsend'){e.stopImmediatePropagation();const [gid,to]=v.split(':'),L=TAGS[to[0]==='v'?'venue':'artist'];sheet(`<h2>良かったところ</h2><p class="note">${esc(E(to).name)}へ。相手にだけ届きます(公開はされません)。</p><form id="sf"><div class="chips wrapc">${L.map(t=>`<label class="chipck"><input type="checkbox" name="t" value="${t}"><span>${t}</span></label>`).join('')}</div><p class="note" style="margin-top:12px">困ったことがあった場合は、マイページの「運営に報告・相談する」からどうぞ(相手には見えません)。</p></form>`,fd=>{const ts=fd.getAll('t');if(!ts.length){toast('1つ以上選んでください');return}S.tags.push({from:me,to,gid,tags:ts});save();close();toast('送りました');render()},'送る')}
@@ -1733,6 +1759,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act=tab]')
 
 /* ---------- v15:残高と毎週の振込 ---------- */
 const BANKFEE=145,NOWFEE=150,MINPAY=1000;
+/* ---------- v16:お店のギャラ手数料10%・最低500円(Issue #1) ---------- */
+const VFEE=0.10,VMIN=500,vFee=f=>Math.max(VMIN,Math.round((f||0)*VFEE));
 const dow=d=>new Date(d+'T00:00Z').getUTCDay();
 const payFri=d=>addDays(d,((4-dow(d)+7)%7)+1);
 function memberN(a){const t=String((a&&(a.members||''))+' '+((a&&a.form)||''));const m=t.match(/(\d+)\s*人/)||t.match(/(\d+)\s*ピース/);if(m)return +m[1];if(/クインテット/.test(t))return 5;if(/カルテット/.test(t))return 4;if(/トリオ/.test(t))return 3;if(/デュオ/.test(t))return 2;return 1}
@@ -1765,10 +1793,10 @@ function balanceBox(){const me=ME.artist,p=payPlan(me),sp=p.sp,ok=p.nextAmt>=MIN
 /* ---------- v15:運営の画面(デモ) ---------- */
 let ADM=false;
 const flowMap=()=>`<div class="fmap" role="img" aria-label="お金の流れ:払う人から決済サービスへ。決済サービスが運営・お店・アーティストの残高に分け、アーティストには毎週金曜に振り込む">
- <div class="fn fn-in"><b>払う人</b><span>お客さん:チケット・グッズ・チップ<br>お店:ギャラの先払い<br>企業:出演料+手数料15%</span></div>
+ <div class="fn fn-in"><b>払う人</b><span>お客さん:チケット・グッズ・チップ<br>お店:ギャラの先払い+手数料10%<br>企業:出演料+手数料15%</span></div>
  <div class="fa"><span>カード・振込で支払い</span></div>
  <div class="fn fn-pay"><b>決済サービス</b><span>お金を受け取って、自動で分ける</span><em>カード会社の手数料 3.6%</em></div>
- <div class="fsplit"><div class="fcol"><div class="fa"><span>手数料</span></div><div class="fn fn-op"><b>運営</b><span>利用料150円/枚<br>物販・チップ8%<br>企業15%</span></div></div>
+ <div class="fsplit"><div class="fcol"><div class="fa"><span>手数料</span></div><div class="fn fn-op"><b>運営</b><span>利用料${SYSFEE}円/枚<br>ギャラ10%(お店)<br>物販・チップ8%<br>企業15%</span></div></div>
  <div class="fcol"><div class="fa"><span>チケット代</span></div><div class="fn fn-ve"><b>お店</b><span>ライブ後に<br>3.6%を<br>引いて</span></div></div>
  <div class="fcol"><div class="fa"><span>ギャラ<br>売上</span></div><div class="fn fn-ar"><b>アーティスト<br>(残高)</b><span>ギャラ:3日後<br>物販・チップ:すぐ</span></div><div class="fa"><span>毎週金曜<br>(木曜締め)</span></div><div class="fn fn-bank"><b>口座へ振込</b><span>手数料は<br>運営が負担</span></div></div></div></div>`;
 function viewAdmin(){const plans=S.artists.map(a=>({a,p:payPlan(a.id)})).filter(x=>x.p.nextAmt>0||x.p.hist.length);
@@ -1778,7 +1806,8 @@ function viewAdmin(){const plans=S.artists.map(a=>({a,p:payPlan(a.id)})).filter(
  const cf=S.pays.filter(y=>y.cfee&&y.status==='paid').reduce((a,y)=>a+y.cfee,0),p8=S.pays.filter(y=>!y.cfee&&y.status==='paid').reduce((a,y)=>a+Math.round(y.amount*FEE),0);
  const base=face+sys+gd+tp,card=Math.round(base*TKFEE),tkf=Math.round(face*TKFEE),g8=Math.round((gd+tp)*FEE);
  const pastN=plans.reduce((n,x)=>n+x.p.hist.filter(h=>h.kind==='week').length*(x.p.sp.on?x.p.sp.n:1),0),bank=(pastN+cnt)*BANKFEE;
- const inc=sys+tkf+g8+cf+p8,prof=inc-card-bank;
+ const vg=Object.values(S.deals).filter(d=>d.status==='held'||d.status==='paid').reduce((a,d)=>a+vFee(d.fee),0);
+ const inc=sys+tkf+vg+g8+cf+p8,prof=inc-card-bank;
  const row=(l,v,c)=>`<span>${l}</span><b${c?` class="${c}"`:''}>${v}</b>`;
  return `<button class="btn ghost" data-act="adminback">← もどる</button><h2 style="margin-top:12px">運営の画面 <span class="pill p-wait">デモ</span></h2><p class="note">お試し版のサンプルデータで計算しています。実際のお金は動きません。</p>
  <h4>お金の流れ(案内図)</h4>${flowMap()}
@@ -1787,9 +1816,10 @@ function viewAdmin(){const plans=S.artists.map(a=>({a,p:payPlan(a.id)})).filter(
  ${cr.length?`<p class="note">1,000円未満で来週に持ち越し:${cr.map(x=>esc(x.a.name)+' '+yen(x.p.nextAmt)).join('、')}</p>`:''}
  <button class="btn" data-act="admpay" style="width:100%;margin-top:8px" ${cnt?'':'disabled'}>金曜の振込を実行する(デモ)</button>
  <h4>お金の流れ(これまでの合計)</h4><div class="card"><div class="brk">${row('お客さんが払ったお金',yen(base))}</div>
- <p class="sub" style="margin:10px 0 4px"><b>運営の収入</b></p><div class="brk">${row('チケットのシステム利用料',yen(sys))}${row('チケットの決済手数料3.6%(お店負担)',yen(tkf))}${row('物販・チップの手数料8%',yen(g8))}${row('企業の依頼の手数料15%',yen(cf))}${row('支払い(交通費など)の手数料8%',yen(p8))}${row('収入の合計',yen(inc))}</div>
+ <p class="sub" style="margin:10px 0 4px"><b>運営の収入</b></p><div class="brk">${row('チケットのシステム利用料',yen(sys))}${row('チケットの決済手数料3.6%(お店負担)',yen(tkf))}${row('ギャラの手数料10%・最低500円(お店負担)',yen(vg))}${row('物販・チップの手数料8%',yen(g8))}${row('企業の依頼の手数料15%',yen(cf))}${row('支払い(交通費など)の手数料8%',yen(p8))}${row('収入の合計',yen(inc))}</div>
  <p class="sub" style="margin:10px 0 4px"><b>運営が払う費用</b></p><div class="brk">${row('カード会社の手数料3.6%',yen(card),'redc')}${row(`振込手数料(${pastN+cnt}回×${BANKFEE}円)`,yen(bank),'redc')}</div>
  <div class="brk" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">${row('運営の利益',prof<0?'-'+yen(-prof):yen(prof),prof<0?'redc':'')}</div></div>
+ ${(()=>{const vp=S.vplan||{},nl=Object.values(vp).filter(x=>x==='lite').length,np=Object.values(vp).filter(x=>x==='pro').length,mt=nl*2500+np*3500;return `<h4>お店のプランの月額(毎月)</h4><div class="card"><div class="brk">${row('ライト ¥2,500 × '+nl+'軒',yen(nl*2500))}${row('プロ ¥3,500 × '+np+'軒',yen(np*3500))}${row('月額の合計',yen(mt))}</div><p class="note" style="margin:8px 0 0">手数料とは別に、毎月決まって入る収入です。フリーのお店:${S.venues.length-nl-np}軒</p></div>`})()}
  <h4>仕組み</h4><div class="card"><ul class="admul"><li><b>お金は決済サービスが分ける</b>:お客さんが払ったお金は、決済サービスの分配機能で「運営の取り分」と「アーティストの取り分」に自動で分かれます。運営はお金を預かりません。</li><li><b>振込は毎週金曜</b>:木曜締め。1,000円未満は翌週へ。振込手数料は運営が負担します。</li><li><b>源泉徴収はギャラを払う側</b>:運営は「つなぐ場所(仲介)」なので、ギャラの源泉徴収はお店・企業が行います。</li><li><b>本番の前に</b>:決済会社と税理士に、この流れで問題ないかを確認します。</li></ul></div>`}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act=paynow],[data-act=splittog],[data-act=admin],[data-act=adminback],[data-act=admpay],[data-act=tab]');if(!b)return;const a=b.dataset.act;
@@ -1808,6 +1838,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='splitn')return;const me
 const UPH=(id,w,h)=>`https://images.unsplash.com/photo-${id}?w=${w}${h?'&h='+h:''}&q=70&auto=format&fit=crop`;
 const PHV={v1:'1543007630-9710e4a00a20',v2:'1786325492030-0f073cc1b550',v3:'1618861297248-3438b3d9aae9',v4:'1667132096158-d0cb5118d171',v5:'1779539197812-5b364df848c6',v6:'1765740692915-18c5729b91f0',v7:'1617405207340-954e2e19755c',v8:'1514320291840-2e0a9bf2a9ae',v9:'1708961465136-e24550f3acd5',v10:'1525268323446-0505b6fe7778',v11:'1763889594455-3fa4016a9e97',v12:'1545129139-1beb780cf337',v13:'1581717070062-e388aba6f27a',v14:'1758193431353-87812fbff5cd',v15:'1595913042842-0d0c5f687c78',v16:'1767090241080-f5ab5ba1f083'};
 const PHA={a1:'1538402074774-8e624f3f7e5d',a2:'1511671782779-c97d3d27a1d4',a3:'1772030828446-9e8531d25e7b',a4:'1564186763535-ebb21ef5277f',a5:'1629907451365-6731862a0d32',a6:'1558098329-a11cff621064',a7:'1760160741565-83cef6e7a700',a8:'1485579149621-3123dd979885',a9:'1519892300165-cb5542fb47c7',a10:'1623123776919-e5208e9b0b47',a11:'1567771736315-133752f63a69',a12:'1595026063555-01883e4ec8ee',a13:'1585263547501-7e5a0c222010',a14:'1571974599782-87624638275e',a15:'1708512935680-50b14c0e703e',a16:'1588690224648-20426ab6274a',a17:'1765448999810-528c435f2ed6',a18:'1779317185944-17cdd3452d41',a19:'1774238482780-91c64a257c71',a20:'1652000583362-17a59b474578'};
+if(!S.vp17){S.vplan=S.vplan||{};const pv=S.venues.find(v=>v.id!==ME.venue&&v.id==='v2');if(pv)S.vplan[pv.id]='pro';S.vp17=1;try{save()}catch(e){}}
 if(!S.ph14){S.venues.forEach(v=>{if(PHV[v.id]&&!v.photo)v.photo=UPH(PHV[v.id],900)});S.artists.forEach(a=>{if(PHA[a.id]&&!a.photo)a.photo=UPH(PHA[a.id],240,240)});S.ph14=1;try{save()}catch(e){}}
 const gPhoto=g=>g&&(g.photo||(V(g.venueId)||{}).photo)||'';
 /* v14:企業のサンプルのやりとり(1回だけ) */
